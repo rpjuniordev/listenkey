@@ -1,0 +1,81 @@
+name: Build Windows
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Publicar uma Release com esta tag (ex.: v1.0.0); vazio = só compilar"
+        required: false
+        default: ""
+
+permissions:
+  contents: write   # a tag v* publishes a GitHub Release with the installer
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri
+
+      - run: npm ci
+
+      # Engine bundled in the installer: standalone Python 3.12 + ffmpeg (the engine code
+      # and requirements come from the repo, see src-tauri/tauri.windows.conf.json)
+      - name: Bundle Python and ffmpeg
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $res = "src-tauri/resources"
+          New-Item -ItemType Directory -Force "$res/ffmpeg" | Out-Null
+          $rel = gh api repos/astral-sh/python-build-standalone/releases/latest --jq .id
+          $asset = gh api --paginate "repos/astral-sh/python-build-standalone/releases/$rel/assets?per_page=100" --jq '.[] | select(.name | test("^cpython-3\\.12\\.[0-9]+\\+[0-9]+-x86_64-pc-windows-msvc-install_only\\.tar\\.gz$")) | .browser_download_url' | Select-Object -First 1
+          if (-not $asset) { throw "Python 3.12 standalone não encontrado" }
+          Write-Host "Python: $asset"
+          Invoke-WebRequest $asset -OutFile python.tar.gz
+          tar -xzf python.tar.gz -C $res
+          & "$res/python/python.exe" --version
+          try { Invoke-WebRequest "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n7.1-latest-win64-gpl-shared-7.1.zip" -OutFile ffmpeg.zip }
+          catch { Invoke-WebRequest "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl-shared.zip" -OutFile ffmpeg.zip }
+          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-x
+          Copy-Item ffmpeg-x/*/bin/* "$res/ffmpeg/"
+          & "$res/ffmpeg/ffmpeg.exe" -version | Select-Object -First 1
+          Get-ChildItem $res -Recurse | Measure-Object -Property Length -Sum | ForEach-Object { "resources: {0:N0} MB" -f ($_.Sum / 1MB) }
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: app
+          # only for tags v*: create the Release and attach the installers
+          tagName: ${{ inputs.release || (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || '' }}
+          releaseName: "Listenkey ${{ inputs.release || github.ref_name }}"
+          releaseBody: "Instalador para Windows 10/11 (64 bits): baixe o arquivo Listenkey_..._x64-setup.exe abaixo. Novidades em CHANGELOG.md."
+          releaseDraft: false
+          prerelease: false
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Listenkey-Windows
+          path: |
+            app/src-tauri/target/release/bundle/nsis/*.exe
+            app/src-tauri/target/release/bundle/msi/*.msi
+          if-no-files-found: error

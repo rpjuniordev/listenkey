@@ -1,0 +1,17 @@
+# torch 2.16 removed torch.jit.script, which Transkun uses: keep the tested versions
+torch==2.15.0
+torchaudio==2.11.1
+transkun
+lv-chordia
+audioop-lts; python_version >= "3.13"
+setuptools<81
+demucs
+yt-dlp
+pretty_midi
+librosa
+soundfile
+onnxruntime
+resampy
+mir_eval
+scipy
+transformers

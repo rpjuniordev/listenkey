@@ -1,0 +1,10 @@
+node_modules/
+dist/
+app/src-tauri/target/
+app/src-tauri/gen/
+__pycache__/
+.venv/
+*.lkey
+*_analise/
+app/public/demo/
+app/src-tauri/resources/

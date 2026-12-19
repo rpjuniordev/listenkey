@@ -1,0 +1,18 @@
+# Novidades
+
+## 1.0.0 (19/12/2026)
+
+Primeira versão pública do **Listenkey Editor** para Windows.
+
+- Análise de áudio, vídeo e links (YouTube, Instagram e outros) com separação de instrumentos
+- Piano roll de 88 teclas, acordes com desenho no teclado, grau e campo harmônico
+- Guitarra e baixo no braço (ou no piano roll), bateria em grade com as peças do kit
+- Metais e cordas (experimentais)
+- Escolha do que analisar: banda com os instrumentos marcados, ou um instrumento só (sem separação, bem mais rápido)
+- Janela de progresso com etapas, tempo decorrido e previsão de término; uma análise interrompida continua de onde parou
+- Foco/loop de 5/10/15 s, velocidade 0,5x a 1,25x, trechos salvos, tela cheia, voltar ao início
+- Mixer com mudo/solo por instrumento
+- Exportar MIDI completo ou por instrumento, no andamento da música
+- Cores por instrumento personalizáveis
+- Motor de análise embutido no instalador: preparado sozinho na primeira análise, atualizado junto com o app
+- Arquivo `.lkey` com ícone próprio, aberto com dois cliques

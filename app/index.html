@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/favicon.png" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <title>Listenkey</title>
+    <script type="module" src="/src/main.ts" defer></script>
+  </head>
+  <body>
+    <!-- ===== startup banner ===== -->
+    <div id="splash" class="splash" title="Clique para pular">
+      <div class="sp-art"></div>
+      <footer class="sp-foot">
+        <div class="sp-by">by <b>Rpjunior</b></div>
+        <div class="sp-load">
+          <div class="sp-title">INICIANDO O LISTENKEY</div>
+          <div class="sp-bar"><div class="sp-fill"></div></div>
+          <div class="sp-row"><span class="sp-version"></span><span class="sp-status">Carregando...</span><span></span></div>
+        </div>
+        <div class="sp-aviso"></div>
+      </footer>
+    </div>
+    <div id="app" class="chassis">
+      <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+
+      <!-- ===== top bar ===== -->
+      <header class="top">
+        <div class="brand">
+          <div class="logo-wrap"><div class="logo"><svg viewBox="0 0 32 24" fill="#dff6ff"><rect x="0" y="9" width="2.4" height="6" rx="1.2"/><rect x="4" y="6" width="2.4" height="12" rx="1.2"/><rect x="8" y="2" width="2.4" height="20" rx="1.2"/><rect x="12" y="7" width="2.4" height="10" rx="1.2"/><rect x="16" y="4" width="2.4" height="16" rx="1.2"/><rect x="20" y="1" width="2.4" height="22" rx="1.2"/><rect x="24" y="6" width="2.4" height="12" rx="1.2"/><rect x="28" y="9" width="2.4" height="6" rx="1.2"/></svg>Listenkey</div><div class="byline">by Rpjunior</div><button class="pill btn-apoie" title="Apoie o Listenkey com Pix"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.4h2c.7-1.2 2.2-2.4 4.3-2.4 3.7 0 5.7 3.9 4.3 7.2C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg>Apoie o Listenkey</button><button id="btn-sobre" class="pill" title="Sobre o Listenkey"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><rect x="11" y="10.5" width="2" height="7" rx="1" fill="currentColor"/><circle cx="12" cy="7.3" r="1.3" fill="currentColor"/></svg>Sobre</button></div>
+          <div class="source">
+            <button id="btn-open" class="hw" title="Abrir .lkey, áudio ou vídeo"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M2.5 6.5A1.5 1.5 0 0 1 4 5h5l2 2h9a1.5 1.5 0 0 1 1.5 1.5V18a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 18z" fill="currentColor"/></svg>Abrir</button>
+            <input id="url" class="hw" placeholder="Cole um link (YouTube, Instagram...)" />
+            <button id="btn-analyze" class="hw editor-only">Analisar</button>
+          </div>
+        </div>
+        <div class="lcd chord-lcd">
+          <div id="chord-now" class="chord-name">—</div>
+          <div id="chord-info" class="chord-info">RAIZ: — | QUALIDADE: — | BAIXO: — | GRAU: —</div>
+        </div>
+        <div class="meta">
+          <label>BPM <span id="bpm" class="lcd-box">—</span></label>
+          <label>TOM <span id="key" class="lcd-box">—</span></label>
+          <label>COMPASSO <span class="lcd-box">4/4</span></label>
+          <span class="led"></span>
+          <div class="export-wrap"><button id="btn-export" class="hw" title="Exportar MIDI">MIDI ⤓</button>
+            <div id="export-menu" class="export-menu hidden" role="menu"></div></div>
+          <button id="btn-settings" class="hw round" title="Configurações"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10.3 2h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.6.5v3.4l-2.6.5-.7 1.6 1.5 2.2-2.4 2.4-2.2-1.5-1.6.7-.5 2.6h-3.4l-.5-2.6-1.6-.7-2.2 1.5-2.4-2.4 1.5-2.2-.7-1.6L2 13.7v-3.4l2.6-.5.7-1.6-1.5-2.2 2.4-2.4 2.2 1.5 1.6-.7zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z"/></svg></button>
+        </div>
+      </header>
+
+      <!-- ===== middle: side panels + monitor ===== -->
+      <main class="middle">
+        <aside class="side left">
+          <div class="panel lcd">
+            <div class="panel-title">Acorde no teclado</div>
+            <canvas id="chord-diagram"></canvas>
+            <div class="next">Próximo: <b id="chord-next">—</b></div>
+          </div>
+          <div class="panel lcd grow">
+            <div class="panel-title">Trechos salvos <button id="btn-add-section" class="mini" title="Salvar o trecho em foco">+</button></div>
+            <ul id="sections" class="sections"></ul>
+          </div>
+        </aside>
+
+        <section class="monitor-wrap">
+          <div class="monitor lcd">
+            <video id="video" playsinline></video>
+            <div id="no-video" class="no-video">Abra um .lkey, um áudio ou um vídeo</div>
+            <button id="btn-fullscreen" class="hw fs-btn" title="Tela cheia (F11)">⛶</button>
+          </div>
+        </section>
+
+        <aside class="side right">
+          <div class="inst-row">
+            <div class="panel lcd harmonic">
+              <div class="panel-title" title="Os acordes da música em graus do tom, em ordem. O aceso é o que está tocando.">Campo harmônico</div>
+              <div id="degrees" class="degrees"></div>
+            </div>
+            <div class="instrument-badge">
+              <div id="instrument-name" class="instrument-name">PIANO / TECLADO</div>
+              <div class="inst-ctl"><select id="instrument" class="hw"></select><div id="knob" class="knob" title="Trocar instrumento"></div></div>
+              <button id="btn-view-toggle" class="hw hidden">Ver no piano roll</button>
+            </div>
+          </div>
+          <div class="panel lcd grow mixer-panel">
+            <div class="panel-title" title="Silencie (M) ou deixe só um instrumento (S) para estudar tocando junto">Mixer <button id="btn-mixer-reset" class="mini" title="Voltar tudo ao normal">↺</button></div>
+            <div id="mixer" class="mixer"></div>
+          </div>
+          <div id="progress-msg" class="progress-msg"></div>
+        </aside>
+      </main>
+
+      <!-- ===== transport ===== -->
+      <div class="transport">
+        <canvas id="seek" class="seek" title="Clique ou arraste para navegar"></canvas>
+        <div class="group">
+          <span class="lbl">FOCO</span>
+          <button class="hw" data-focus="5">5 s</button><button class="hw on" data-focus="10">10 s</button><button class="hw" data-focus="15">15 s</button>
+        </div>
+        <div class="group">
+          <button id="btn-start" class="hw play play-side" title="Voltar ao início (Home)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 5h2.6v14H4z M20 5v14L8 12z" fill="currentColor"/></svg></button>
+          <button id="btn-back" class="hw play play-side" title="Voltar o tamanho do foco"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M11 6v12L2.5 12z M21.5 6v12L13 12z" fill="currentColor"/></svg></button>
+          <button id="btn-play" class="hw play" title="Tocar / pausar (espaço)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.5v15L19.5 12z" fill="currentColor"/></svg></button>
+          <button id="btn-fwd" class="hw play play-side" title="Avançar o tamanho do foco"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2.5 6v12L11 12z M13 6v12l8.5-6z" fill="currentColor"/></svg></button>
+          <button id="btn-loop" class="hw" title="Repetir o trecho em foco">⟲</button>
+          <button id="btn-fullscreen2" class="hw" title="Tela cheia (F11)">⛶</button>
+        </div>
+        <div class="group">
+          <button class="hw" data-speed="0.5">0.5x</button><button class="hw" data-speed="0.75">0.75x</button><button class="hw on" data-speed="1">1.0x</button><button class="hw" data-speed="1.25">1.25x</button>
+        </div>
+      </div>
+
+      <div id="chord-strip" class="chord-strip lcd"></div>
+      <div class="view-wrap lcd"><canvas id="view" class="view"></canvas></div>
+    </div>
+
+    <!-- ===== settings ===== -->
+    <dialog id="settings" class="settings">
+      <h3>Configurações</h3>
+      <h4>Cor da carcaça de cada instrumento</h4>
+      <div id="color-list" class="color-list"></div>
+      <h4 class="editor-only engine-cfg" hidden>Motor de análise</h4>
+      <div class="editor-only engine-cfg" hidden>
+        <p class="small muted">Esta versão não traz o motor embutido: indique o Python e a pasta do motor.</p>
+        <label>Python do motor <input id="cfg-python" placeholder="/home/voce/listenkey/engine/.venv/bin/python" /></label>
+        <label>Pasta do motor <input id="cfg-engine" placeholder="/home/voce/listenkey/engine" /></label>
+      </div>
+      <div class="actions"><button id="btn-colors-reset" class="hw">Cores padrão</button><button id="btn-settings-close" class="hw on">Fechar</button></div>
+    </dialog>
+    <!-- ===== sobre ===== -->
+    <dialog id="sobre" class="settings about">
+      <div class="about-head"><img src="/favicon.png" alt="" width="56" height="56" />
+        <div><h3>Listenkey</h3><div id="sobre-versao" class="muted"></div>
+          <div class="muted">Audio &amp; Video Music Transcription Suite · por Rpjunior (Ronaldo Junior)</div></div></div>
+      <p id="sobre-aviso" class="aviso"></p>
+      <p id="sobre-licenca" class="small"></p>
+      <p class="small">Site oficial: <a id="sobre-site" href="#"></a></p>
+      <p class="small muted">Componentes de terceiros: qrcode-generator (Kazuhiko Arase, licença MIT).</p>
+      <div class="actions"><button class="pill btn-apoie"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.4h2c.7-1.2 2.2-2.4 4.3-2.4 3.7 0 5.7 3.9 4.3 7.2C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg>Apoie o Listenkey</button><button id="btn-sobre-fechar" class="hw on">Fechar</button></div>
+    </dialog>
+    <!-- ===== apoie ===== -->
+    <dialog id="apoie" class="settings apoie">
+      <h3>Apoie o Listenkey</h3>
+      <p class="small">O Listenkey é feito por Rpjunior (Ronaldo Junior), de forma independente, e é gratuito e
+        sempre vai ser. Se ele te ajudou, você pode apoiar o desenvolvimento com qualquer valor pelo Pix.
+        É voluntário e não libera nenhuma função extra: é só um obrigado.</p>
+      <div class="pix">
+        <div id="apoie-qr" class="qr" role="img" aria-label="QR Code Pix"></div>
+        <div class="pix-info">
+          <p class="small">Aponte a câmera do app do seu banco para o QR Code, ou use a chave Pix:</p>
+          <code id="apoie-chave" class="chave"></code>
+          <button id="btn-copiar-chave" class="hw">Copiar chave Pix</button>
+          <button id="btn-copiar-codigo" class="hw">Copiar Pix copia e cola</button>
+          <p class="small muted">Você escolhe o valor no app do banco.</p>
+        </div>
+      </div>
+      <div class="actions spread"><span class="small">Obrigado por usar o Listenkey!</span><button id="btn-apoie-fechar" class="hw on">Fechar</button></div>
+    </dialog>
+    <!-- ===== first run: prepare the engine ===== -->
+    <dialog id="engine-dlg" class="settings">
+      <h3 id="engine-dlg-title">Preparar o motor de análise</h3>
+      <p class="small">O motor que analisa as músicas já veio com o Listenkey, mas falta baixar as
+        bibliotecas e os modelos de inteligência artificial que ele usa. <b>Isso é feito uma vez só</b>
+        (e de novo só quando uma atualização do app pedir).</p>
+      <p class="small">São uns <b>1,5 a 2 GB</b> pela internet; leva de <b>10 a 30 minutos</b>, dependendo
+        da conexão. Pode deixar rodando.</p>
+      <div class="actions"><button id="engine-dlg-no" class="hw">Agora não</button><button id="engine-dlg-yes" class="hw on">Preparar agora</button></div>
+    </dialog>
+    <!-- ===== what to analyse ===== -->
+    <dialog id="choose" class="settings choose">
+      <h3>O que analisar?</h3>
+      <p class="small muted">Analisar só o que você precisa deixa o processo bem mais rápido.</p>
+      <label class="ch-mode"><input type="radio" name="ch-mode" value="band" checked />
+        <span><b>Banda ou vários instrumentos</b><br /><small>Separa os instrumentos primeiro (a etapa mais longa, uns 10 min por música) e transcreve só os marcados.</small></span></label>
+      <div id="ch-band" class="ch-grid"></div>
+      <label class="ch-mode"><input type="radio" name="ch-mode" value="solo" />
+        <span><b>Só um instrumento tocando</b> (ex.: piano solo)<br /><small>Pula a separação: fica muitas vezes mais rápido.</small></span></label>
+      <div id="ch-solo" class="ch-grid"></div>
+      <p id="ch-note" class="small muted"></p>
+      <div class="actions"><button id="ch-cancel" class="hw">Cancelar</button><button id="ch-ok" class="hw on">Analisar</button></div>
+    </dialog>
+    <!-- ===== analysis progress ===== -->
+    <dialog id="progress" class="progress-window">
+      <div class="pw-title">ANALISANDO A MÚSICA</div>
+      <div class="pw-note" id="pw-note">⏳ A análise prioriza a qualidade e pode levar <b>vários minutos</b>
+        (em geral 15 a 30 min para uma música de 5 min, dependendo do computador).
+        Pode deixar rodando e usar o computador normalmente.</div>
+      <div class="pw-head"><span class="pw-pct">0%</span>
+        <div class="pw-times">
+          <div><small>DECORRIDO</small><b class="pw-elapsed">0:00</b></div>
+          <div><small>FALTAM</small><b class="pw-left">calculando...</b></div>
+          <div><small>TÉRMINO PREVISTO</small><b class="pw-end">—</b></div>
+        </div></div>
+      <div class="pw-bar"><div class="pw-fill"></div></div>
+      <div class="pw-step">Iniciando o motor...</div>
+      <ul class="pw-list"></ul>
+      <div class="pw-detail"></div>
+      <div class="pw-actions"><button id="btn-progress-close" class="hw">Fechar</button></div>
+    </dialog>
+    <audio id="audio" preload="auto"></audio>
+  </body>
+</html>

@@ -1,0 +1,5 @@
+# Linux: PyPI's torch brings several GB of CUDA libraries the engine never uses (it runs on
+# the processor), so take the CPU build. "+cpu" wins over the PyPI build of the same version.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu
+-r requirements.txt

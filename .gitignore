@@ -8,3 +8,6 @@ __pycache__/
 *_analise/
 app/public/demo/
 app/src-tauri/resources/
+linux/pkg/
+linux/src/
+*.pkg.tar*

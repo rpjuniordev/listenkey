@@ -10,6 +10,15 @@ fn open_lkey(app: tauri::AppHandle, path: PathBuf) -> Result<lkey::OpenedLkey, S
     lkey::open(&app, &path)
 }
 
+/// The .lkey the system asked to open (double click on the file), if any.
+#[cfg(desktop)]
+#[tauri::command]
+fn initial_file() -> Option<PathBuf> {
+    std::env::args_os().skip(1).map(PathBuf::from)
+        .find(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("lkey")) && p.is_file())
+        .and_then(|p| std::path::absolute(p).ok())
+}
+
 /// Bytes of a media file inside an opened package (audio, stems, video). The webview
 /// plays them from memory (Blob URL): instant play and seek, unlike streaming through
 /// the asset protocol, which on Windows waited a long time before playing.
@@ -81,7 +90,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init());
     #[cfg(desktop)]
-    let builder = builder.invoke_handler(tauri::generate_handler![open_lkey, read_media, export_midi, save_midi, analyze, engine_status, engine_setup]);
+    let builder = builder.invoke_handler(tauri::generate_handler![open_lkey, read_media, export_midi, save_midi, initial_file, analyze, engine_status, engine_setup]);
     #[cfg(mobile)]
     let builder = builder.invoke_handler(tauri::generate_handler![open_lkey, read_media, export_midi, save_midi]);
     builder

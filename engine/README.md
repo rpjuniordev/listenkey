@@ -24,7 +24,7 @@ Transforma um arquivo de áudio/vídeo ou um link (YouTube, Instagram, etc.) em:
 sudo pacman -S ffmpeg python
 cd engine
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt   # baixa o PyTorch (~1-2 GB)
+pip install -r requirements-linux.txt   # PyTorch só para processador, sem os GB de CUDA
 # o Basic Pitch fixa versões antigas do numpy; instale sem dependências:
 pip install --no-deps basic-pitch
 ```

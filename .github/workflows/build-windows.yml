@@ -68,7 +68,11 @@ jobs:
           # only for tags v*: create the Release and attach the installers
           tagName: ${{ inputs.release || (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || '' }}
           releaseName: "Listenkey ${{ inputs.release || github.ref_name }}"
-          releaseBody: "Instalador para Windows 10/11 (64 bits): baixe o arquivo Listenkey_..._x64-setup.exe abaixo. Novidades em CHANGELOG.md."
+          releaseBody: |
+            **Windows 10/11 (64 bits):** baixe o arquivo `Listenkey_..._x64-setup.exe` abaixo.
+            **BigLinux, Manjaro e Arch:** baixe o arquivo `listenkey-...-x86_64.pkg.tar.zst` e instale com `sudo pacman -U` (ele aparece alguns minutos depois do instalador do Windows).
+
+            Novidades em [CHANGELOG.md](https://github.com/rpjuniordev/listenkey/blob/main/CHANGELOG.md).
           releaseDraft: false
           prerelease: false
 

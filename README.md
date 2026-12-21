@@ -33,15 +33,15 @@ Windows 10/11 (64 bits): baixe o instalador **`Listenkey_x.y.z_x64-setup.exe`** 
 
 ### Linux (BigLinux, Manjaro, Arch)
 
-Baixe o pacote **`listenkey-x.y.z-1-x86_64.pkg.tar.zst`** (página de Releases, ou o arquivo
-`Listenkey-Linux` gerado pelo "Build Linux" em Actions), abra com dois cliques e confirme a instalação. Ou, no terminal:
+Baixe o pacote **`listenkey-x.y.z-1-x86_64.pkg.tar.zst`** na página de
+**[Releases](https://github.com/rpjuniordev/listenkey/releases/latest)** e instale pelo terminal, na pasta do download:
 
 ```bash
 sudo pacman -U listenkey-*.pkg.tar.zst
 ```
 
 O motor também vem no pacote e se prepara na primeira análise, com o mesmo download de 1,5 a 2 GB.
-Ele fica em `~/.local/share/com.rpjunior.listenkey/motor`. Há também um `.deb` experimental, ainda não testado.
+Ele fica em `~/.local/share/com.rpjunior.listenkey/motor`.
 
 ## Como usar
 

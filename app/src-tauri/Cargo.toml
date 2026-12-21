@@ -1,6 +1,6 @@
 [package]
 name = "listenkey"
-version = "1.0.0"
+version = "1.1.0"
 description = "Listenkey: estudo musical a partir de audio e video"
 authors = ["Rpjunior"]
 edition = "2024"

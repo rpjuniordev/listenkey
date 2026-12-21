@@ -1,6 +1,6 @@
 # Novidades
 
-## Próxima versão
+## 1.1.0 (21/12/2026)
 
 - **Linux:** pacote para BigLinux, Manjaro e Arch, com o motor de análise embutido, atalho no menu e ícone dos arquivos `.lkey`
 - Abrir um `.lkey` com dois cliques agora já carrega a música (antes o app abria vazio)

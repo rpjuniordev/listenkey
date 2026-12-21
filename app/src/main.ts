@@ -529,6 +529,10 @@ const splash = new Splash(4);
     if (!isMobile && !cfg.python) console.info("motor de análise ainda não configurado");
   });
   await splash.finish();
+  if (inTauri && !isMobile) { // opened with a double click on a .lkey
+    const file = await invoke<string | null>("initial_file");
+    if (file) await load(file).catch((e) => msg(String(e)));
+  }
 })();
 if (new URLSearchParams(location.search).get("dlg")) { // dev screenshots
   const id = new URLSearchParams(location.search).get("dlg")!;

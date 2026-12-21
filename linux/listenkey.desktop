@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Listenkey
+GenericName=Transcrição musical
+Comment=Transcrição musical de áudio e vídeo para estudo
+Exec=listenkey %f
+Icon=listenkey
+Terminal=false
+StartupWMClass=listenkey
+MimeType=application/x-listenkey;
+Categories=AudioVideo;Audio;Music;
+Keywords=acordes;piano;midi;cifra;transcrição;

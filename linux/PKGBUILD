@@ -1,0 +1,27 @@
+# Maintainer: Ronaldo Jr (rpjuniordev)
+# Arch / Manjaro / BigLinux package, repacked from the .deb that Tauri builds.
+# Usage: LISTENKEY_DEB=/path/Listenkey_x.y.z_amd64.deb LISTENKEY_VERSION=x.y.z makepkg -f
+pkgname=listenkey
+pkgver=${LISTENKEY_VERSION:?defina LISTENKEY_VERSION}
+pkgrel=1
+pkgdesc="Transcrição musical de áudio e vídeo para estudo"
+arch=(x86_64)
+url="https://github.com/rpjuniordev/listenkey"
+license=(GPL-3.0-only)
+# the gst plugins are what WebKit uses to play the audio (AAC) and video (H.264) of a .lkey
+depends=(webkit2gtk-4.1 gtk3 gst-plugins-base gst-plugins-good gst-plugins-bad gst-libav
+         hicolor-icon-theme shared-mime-info desktop-file-utils tar gzip)
+options=(!strip !debug)
+
+package() {
+  bsdtar -xOf "${LISTENKEY_DEB:?defina LISTENKEY_DEB}" 'data.tar*' | bsdtar -xf - -C "$pkgdir"
+  # our own launcher and file type replace the ones Tauri generates
+  rm -rf "$pkgdir/usr/share/applications"
+  install -Dm644 "$startdir/listenkey.desktop" -t "$pkgdir/usr/share/applications"
+  install -Dm644 "$startdir/listenkey-mime.xml" "$pkgdir/usr/share/mime/packages/listenkey.xml"
+  local icon="$startdir/../app/src-tauri/icons/icon.png"
+  install -Dm644 "$icon" "$pkgdir/usr/share/icons/hicolor/512x512/apps/listenkey.png"
+  install -Dm644 "$icon" "$pkgdir/usr/share/icons/hicolor/512x512/mimetypes/application-x-listenkey.png"
+  install -Dm644 "$startdir/../LICENSE" -t "$pkgdir/usr/share/licenses/listenkey"
+  chmod -R u=rwX,go=rX "$pkgdir"
+}

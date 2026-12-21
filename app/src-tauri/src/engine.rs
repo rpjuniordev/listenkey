@@ -4,7 +4,10 @@
 //! a standalone Python, ffmpeg and the engine code. The first time, `setup` creates a
 //! virtualenv in the user's data folder and installs the libraries and models into it; the
 //! engine code itself is always the one shipped with the app, so it updates with the app.
-//! A manual Python/engine folder (settings) still works, for Linux and development.
+//! The Linux packages carry the same, with Python and ffmpeg inside motor-linux.tar.gz:
+//! `setup` unpacks it next to the virtualenv, because an AppImage is mounted at a new path
+//! each time and the virtualenv needs its Python to stay in place.
+//! A manual Python/engine folder (settings) still works, for development.
 //!
 //! The engine prints progress lines on stderr ("[listenkey] ..."); they are
 //! forwarded to the UI as `engine-progress` events.
@@ -35,27 +38,39 @@ struct Resolved {
     path_prefix: Option<PathBuf>,
 }
 
-/// Files of the bundled engine (only present in the Windows installer).
+/// Files of the bundled engine (present in the Windows installer and the Linux packages).
 struct Bundled {
     base_python: PathBuf,
+    /// Linux: archive with Python and ffmpeg, unpacked into `base` by setup
+    archive: Option<PathBuf>,
+    base: PathBuf,
     engine_dir: PathBuf,
     ffmpeg_dir: PathBuf,
     venv: PathBuf,
 }
 
+const REQUIREMENTS: &str = if cfg!(target_os = "linux") { "requirements-linux.txt" } else { "requirements.txt" };
+
 impl Bundled {
     fn find(app: &AppHandle) -> Option<Self> {
         let res = app.path().resource_dir().ok()?;
-        let base_python = res.join("python").join(if cfg!(windows) { "python.exe" } else { "bin/python3" });
-        if !base_python.exists() {
+        let motor = app.path().app_local_data_dir().ok()?.join("motor");
+        let (archive, base) = if cfg!(target_os = "linux") {
+            (Some(res.join("motor-linux.tar.gz")), motor.join("base"))
+        } else {
+            (None, res.clone())
+        };
+        let base_python = base.join("python").join(if cfg!(windows) { "python.exe" } else { "bin/python3" });
+        if !archive.as_ref().unwrap_or(&base_python).exists() {
             return None;
         }
-        let data = app.path().app_local_data_dir().ok()?;
         Some(Self {
             base_python,
+            archive,
             engine_dir: res.join("engine"),
-            ffmpeg_dir: res.join("ffmpeg"),
-            venv: data.join("motor").join("venv"),
+            ffmpeg_dir: base.join("ffmpeg").join(if cfg!(windows) { "" } else { "bin" }),
+            base,
+            venv: motor.join("venv"),
         })
     }
     fn python(&self) -> PathBuf {
@@ -64,11 +79,34 @@ impl Bundled {
     fn marker(&self) -> PathBuf {
         self.venv.join("listenkey-setup.txt")
     }
+    /// Linux: unpack Python and ffmpeg (into a temporary name first, so a half-done
+    /// extraction is never taken for a good one).
+    fn unpack_base(&self) -> Result<(), String> {
+        let Some(archive) = &self.archive else { return Ok(()) };
+        if self.base_python.exists() {
+            return Ok(());
+        }
+        let tmp = self.base.with_extension("partial");
+        let _ = std::fs::remove_dir_all(&tmp);
+        let _ = std::fs::remove_dir_all(&self.base);
+        std::fs::create_dir_all(&tmp).map_err(|e| e.to_string())?;
+        let out = Command::new("tar")
+            .arg("-xzf").arg(archive).arg("-C").arg(&tmp)
+            .output()
+            .map_err(|e| format!("não consegui descompactar o motor: {e}"))?;
+        if !out.status.success() {
+            return Err(format!("não consegui descompactar o motor: {}", String::from_utf8_lossy(&out.stderr).trim()));
+        }
+        std::fs::rename(&tmp, &self.base).map_err(|e| e.to_string())
+    }
     /// Fingerprint of what setup installs: changes when the app brings new requirements.
     fn wanted(&self) -> String {
         let req = std::fs::read(self.engine_dir.join("requirements.txt")).unwrap_or_default();
         let mut h = Sha256::new();
         h.update(&req);
+        if cfg!(target_os = "linux") {
+            h.update(std::fs::read(self.engine_dir.join(REQUIREMENTS)).unwrap_or_default());
+        }
         h.update(b"basic-pitch --no-deps; prefetch v1");
         hex::encode(&h.finalize()[..12])
     }
@@ -80,7 +118,7 @@ impl Bundled {
 
 #[derive(Serialize)]
 pub struct EngineStatus {
-    /// the app carries its own engine (Windows installer)
+    /// the app carries its own engine (Windows installer, Linux packages)
     bundled: bool,
     /// the bundled engine is installed and up to date
     ready: bool,
@@ -137,6 +175,21 @@ fn run_program(
         paths.extend(std::env::split_paths(&old));
         if let Ok(joined) = std::env::join_paths(paths) {
             cmd.env("PATH", joined);
+        }
+    }
+    #[cfg(target_os = "linux")]
+    {
+        // an AppImage points these at its own libraries, which break the engine's Python
+        for var in ["LD_LIBRARY_PATH", "PYTHONHOME", "PYTHONPATH"] {
+            cmd.env_remove(var);
+        }
+        cmd.env("PYTHONNOUSERSITE", "1");
+        // /tmp is usually kept in memory; the separated tracks are big, so use the disk
+        if let Ok(data) = app.path().app_local_data_dir() {
+            let tmp = data.join("motor").join("tmp");
+            if std::fs::create_dir_all(&tmp).is_ok() {
+                cmd.env("TMPDIR", tmp);
+            }
         }
     }
     #[cfg(windows)]
@@ -307,9 +360,10 @@ pub fn setup(app: &AppHandle) -> Result<(), String> {
     let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<String>>();
 
     emit("@etapa 1");
+    b.unpack_base()?;
     if !b.python().exists() {
         let venv = b.venv.to_string_lossy().into_owned();
-        run_program(app, &b.base_python, &[ "-m".into(), "venv".into(), venv ], &b.engine_dir, None, &log, true, &mut |_| {})?;
+        run_program(app, &b.base_python, &["-m".into(), "venv".into(), "--clear".into(), venv], &b.engine_dir, None, &log, true, &mut |_| {})?;
     }
     let py = b.python();
     run_program(app, &py, &s(&["-m", "pip", "install", "--upgrade", "pip"]), &b.engine_dir, None, &log, true, &mut |_| {})?;
@@ -323,7 +377,7 @@ pub fn setup(app: &AppHandle) -> Result<(), String> {
             let _ = app.emit("engine-progress", format!("@pct {}", (seen * 100 / 95).min(97)));
         }
     };
-    run_program(app, &py, &s(&["-m", "pip", "install", "--progress-bar", "off", "-r", "requirements.txt"]),
+    run_program(app, &py, &s(&["-m", "pip", "install", "--progress-bar", "off", "--timeout", "120", "--retries", "10", "-r", REQUIREMENTS]),
                 &b.engine_dir, None, &log, true, &mut count)?;
     run_program(app, &py, &s(&["-m", "pip", "install", "--progress-bar", "off", "--no-deps", "basic-pitch"]),
                 &b.engine_dir, None, &log, true, &mut |_| {})?;

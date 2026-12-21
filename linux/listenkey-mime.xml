@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-listenkey">
+    <comment>Listenkey song</comment>
+    <comment xml:lang="pt_BR">Música analisada pelo Listenkey</comment>
+    <sub-class-of type="application/zip"/>
+    <icon name="application-x-listenkey"/>
+    <glob pattern="*.lkey" weight="80"/>
+  </mime-type>
+</mime-info>

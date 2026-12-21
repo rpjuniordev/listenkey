@@ -1,0 +1,11 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "resources": {
+      "resources/motor-linux.tar.gz": "motor-linux.tar.gz",
+      "../../engine/listenkey_engine/": "engine/listenkey_engine/",
+      "../../engine/requirements.txt": "engine/requirements.txt",
+      "../../engine/requirements-linux.txt": "engine/requirements-linux.txt"
+    }
+  }
+}

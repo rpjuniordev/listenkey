@@ -20,6 +20,8 @@ as notas e os acordes e mostra tudo sincronizado com a música, num visual de te
 
 ## Baixar
 
+### Windows
+
 Windows 10/11 (64 bits): baixe o instalador **`Listenkey_x.y.z_x64-setup.exe`** na página de
 **[Releases](https://github.com/rpjuniordev/listenkey/releases/latest)**.
 
@@ -28,6 +30,18 @@ Windows 10/11 (64 bits): baixe o instalador **`Listenkey_x.y.z_x64-setup.exe`** 
 - Na **primeira análise**, o app prepara o motor de análise: baixa as bibliotecas e os modelos de
   IA (1,5 a 2 GB, de 10 a 30 minutos, uma vez só). Abrir arquivos `.lkey` não precisa disso.
 - Espaço livre recomendado: uns 6 GB. A análise usa só o processador (não precisa de placa de vídeo).
+
+### Linux (BigLinux, Manjaro, Arch)
+
+Baixe o pacote **`listenkey-x.y.z-1-x86_64.pkg.tar.zst`** (página de Releases, ou o arquivo
+`Listenkey-Linux` gerado pelo "Build Linux" em Actions), abra com dois cliques e confirme a instalação. Ou, no terminal:
+
+```bash
+sudo pacman -U listenkey-*.pkg.tar.zst
+```
+
+O motor também vem no pacote e se prepara na primeira análise, com o mesmo download de 1,5 a 2 GB.
+Ele fica em `~/.local/share/com.rpjunior.listenkey/motor`. Há também um `.deb` experimental, ainda não testado.
 
 ## Como usar
 
@@ -56,7 +70,8 @@ Estrutura do repositório:
 ## Compilar
 
 O instalador do Windows é gerado pelo GitHub Actions (`.github/workflows/build-windows.yml`):
-ele junta o app, um Python 3.12 independente, o ffmpeg e o código do motor. Para desenvolver no
+ele junta o app, um Python 3.12 independente, o ffmpeg e o código do motor. O pacote Linux sai do
+`.github/workflows/build-linux.yml`, com os arquivos da pasta `linux/`. Para desenvolver no
 Linux, veja `engine/README.md` (motor) e rode `npm install && npm run tauri dev` em `app/`.
 
 ## Apoie o Listenkey

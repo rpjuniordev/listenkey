@@ -71,7 +71,7 @@ jobs:
             -e LISTENKEY_VERSION="$version" archlinux:base-devel bash -ec '
               useradd -m b; mkdir -p /home/b/w/app/src-tauri; cp -r /w/linux /w/LICENSE /home/b/w/
               cp -r /w/app/src-tauri/icons /home/b/w/app/src-tauri/; chown -R b /home/b/w; cd /home/b/w/linux
-              runuser -u b -- env LISTENKEY_DEB="$LISTENKEY_DEB" LISTENKEY_VERSION="$LISTENKEY_VERSION" makepkg -fd
+              runuser -u b -- env LISTENKEY_DEB="$LISTENKEY_DEB" LISTENKEY_VERSION="$LISTENKEY_VERSION" PKGEXT=.pkg.tar.zst makepkg -fd
               mkdir -p /w/pacote; cp ./*.pkg.tar.zst /w/pacote/'
 
       - uses: actions/upload-artifact@v4

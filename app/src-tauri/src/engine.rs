@@ -79,6 +79,16 @@ impl Bundled {
     fn marker(&self) -> PathBuf {
         self.venv.join("listenkey-setup.txt")
     }
+    /// Windows: the virtualenv remembers the folder of the app's Python. When the app is
+    /// reinstalled in another folder, point it to the new one, keeping the libraries.
+    fn relocate_venv(&self) -> Result<(), String> {
+        let cfg = self.venv.join("pyvenv.cfg");
+        let Ok(text) = std::fs::read_to_string(&cfg) else { return Ok(()) };
+        match relocated_cfg(&text, &self.base_python) {
+            Some(new) => std::fs::write(&cfg, new).map_err(|e| e.to_string()),
+            None => Ok(()),
+        }
+    }
     /// Linux: unpack Python and ffmpeg (into a temporary name first, so a half-done
     /// extraction is never taken for a good one).
     fn unpack_base(&self) -> Result<(), String> {
@@ -116,6 +126,24 @@ impl Bundled {
     }
 }
 
+/// New contents for a pyvenv.cfg whose Python is gone; None when it is still there.
+fn relocated_cfg(text: &str, python: &Path) -> Option<String> {
+    let value = |key: &str| {
+        text.lines().filter_map(|l| l.split_once('=')).find(|(k, _)| k.trim() == key).map(|(_, v)| v.trim())
+    };
+    if Path::new(value("home")?).join(python.file_name()?).exists() {
+        return None;
+    }
+    // Python does not accept the "\\\\?\\" form of Windows paths here
+    let clean = |p: &Path| p.to_string_lossy().trim_start_matches(r"\\?\").to_string();
+    let lines = text.lines().map(|l| match l.split_once('=').map(|(k, _)| k.trim()) {
+        Some("home") => format!("home = {}\n", clean(python.parent().unwrap_or(python))),
+        Some("executable") => format!("executable = {}\n", clean(python)),
+        _ => format!("{l}\n"),
+    });
+    Some(lines.collect())
+}
+
 #[derive(Serialize)]
 pub struct EngineStatus {
     /// the app carries its own engine (Windows installer, Linux packages)
@@ -143,6 +171,7 @@ fn resolve(app: &AppHandle, cfg: &EngineConfig) -> Result<Resolved, String> {
     if !b.ready() {
         return Err("MOTOR_NAO_PREPARADO".into());
     }
+    b.relocate_venv()?;
     Ok(Resolved { python: b.python(), engine_dir: b.engine_dir.clone(), path_prefix: Some(b.ffmpeg_dir.clone()) })
 }
 
@@ -364,6 +393,7 @@ pub fn setup(app: &AppHandle) -> Result<(), String> {
 
     emit("@etapa 1");
     b.unpack_base()?;
+    b.relocate_venv()?;
     if !b.python().exists() {
         let venv = b.venv.to_string_lossy().into_owned();
         run_program(app, &b.base_python, &["-m".into(), "venv".into(), "--clear".into(), venv], &b.engine_dir, None, &log, true, &mut |_| {})?;
@@ -396,4 +426,21 @@ pub fn setup(app: &AppHandle) -> Result<(), String> {
     std::fs::write(b.marker(), b.wanted()).map_err(|e| e.to_string())?;
     emit("@fim");
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn venv_follows_the_app_to_a_new_folder() {
+        let dir = std::env::temp_dir().join("listenkey teste ção");
+        std::fs::create_dir_all(&dir).unwrap();
+        let python = dir.join("python.exe");
+        std::fs::write(&python, "").unwrap();
+        let old = "home = /pasta/antiga\nversion = 3.12.1\nexecutable = /pasta/antiga/python.exe\n";
+        let new = relocated_cfg(old, &python).unwrap();
+        assert_eq!(new, format!("home = {}\nversion = 3.12.1\nexecutable = {}\n", dir.display(), python.display()));
+        assert_eq!(relocated_cfg(&new, &python), None);
+    }
 }

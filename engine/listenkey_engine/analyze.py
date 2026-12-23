@@ -39,7 +39,7 @@ STAGES = [
     ("Transcrevendo o piano", 15),
     ("Transcrevendo o baixo", 12),
     ("Transcrevendo a guitarra", 4),
-    ("Identificando metais e cordas", 20),
+    ("Transcrevendo metais e cordas", 35),
     ("Transcrevendo a bateria", 2),
     ("Detectando acordes, tom e BPM", 25),
     ("Montando o arquivo .lkey", 4),
@@ -215,9 +215,9 @@ def estimate_tempo(wav: Path):
 ALL_TRACKS = ("piano", "guitarra", "baixo", "bateria", "metais", "cordas")
 TRACK_STAGE = {"piano": ("Transcrevendo o piano", 15), "baixo": ("Transcrevendo o baixo", 12),
                "guitarra": ("Transcrevendo a guitarra", 4),
-               "metais-cordas": ("Identificando metais e cordas", 20),
+               "metais-cordas": ("Transcrevendo metais e cordas", 35),
                "bateria": ("Transcrevendo a bateria", 2)}
-SOLO_WEIGHT = {"piano": 50, "baixo": 50, "guitarra": 15, "metais": 15, "cordas": 15, "bateria": 5}
+SOLO_WEIGHT = {"piano": 50, "baixo": 50, "guitarra": 15, "metais": 30, "cordas": 30, "bateria": 5}
 
 
 def analyze(source: str, out_dir: Path, separate: bool = False,
@@ -277,12 +277,9 @@ def analyze(source: str, out_dir: Path, separate: bool = False,
                                        lambda: transcribe_general(stems["guitar"], "guitarra", 75, 1400))
             if wanted & {"metais", "cordas"}:
                 def brass_strings():
-                    from .sections import family_timeline, split_sections
-                    other_notes = transcribe_general(stems["other"], "metais e cordas")
-                    pct(30)
-                    log("identificando metais e cordas (AST)...")
-                    return split_sections(other_notes, *family_timeline(
-                        stems["other"], progress=lambda f: pct(30 + 70 * f)))
+                    from .sections import brass_and_strings
+                    log("transcrevendo metais e cordas (YourMT3+ e separador de cordas)...")
+                    return brass_and_strings(wav, progress=lambda f: pct(100 * f))
                 sections = step("metais-cordas", "metais-cordas", brass_strings)
                 for fam in ("metais", "cordas"):
                     if fam in wanted:
@@ -314,7 +311,8 @@ def analyze(source: str, out_dir: Path, separate: bool = False,
                     return transcribe_drums(wav)
                 if inst == "guitarra":
                     return transcribe_general(wav, "guitarra", 75, 1400)
-                return transcribe_general(wav, inst)
+                from .sections import solo_section
+                return solo_section(wav, progress=lambda f: pct(100 * f))
             out[inst] = step(inst, f"solo-{inst}", solo_step)
 
             def chords_step():

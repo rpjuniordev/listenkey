@@ -17,11 +17,14 @@ def main():
     from demucs.pretrained import get_model
     get_model("htdemucs_6s")
     log("@pct 50")
-    log("baixando o classificador de metais e cordas (AST)...")
-    from transformers import ASTFeatureExtractor, ASTForAudioClassification
-    from .sections import AST_MODEL
-    ASTFeatureExtractor.from_pretrained(AST_MODEL)
-    ASTForAudioClassification.from_pretrained(AST_MODEL)
+    log("baixando o transcritor de metais e cordas (YourMT3+)...")
+    from .multi import model_files
+    model_files()
+    log("@pct 70")
+    log("baixando o separador de cordas (BS-RoFormer)...")
+    from huggingface_hub import hf_hub_download
+    from . import roformer
+    hf_hub_download(roformer.REPO, roformer.CKPT, revision=roformer.REVISION)
     log("@pct 100")
     log("modelos prontos")
 

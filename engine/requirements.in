@@ -16,5 +16,5 @@ onnxruntime
 resampy
 mir_eval
 scipy
-transformers
+huggingface_hub
 basic-pitch

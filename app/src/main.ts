@@ -542,7 +542,7 @@ if (new URLSearchParams(location.search).get("dlg")) { // dev screenshots
 const q = new URLSearchParams(location.search);
 if (q.get("progress")) {
   progress.open();
-  ["@etapas Preparando o áudio (baixar/converter):3|Separando os instrumentos:15|Transcrevendo o piano:15|Transcrevendo o baixo:12|Transcrevendo a guitarra:4|Identificando metais e cordas:20|Transcrevendo a bateria:2|Detectando acordes, tom e BPM:25|Montando o arquivo .lkey:4",
+  ["@etapas Preparando o áudio (baixar/converter):3|Separando os instrumentos:15|Transcrevendo o piano:15|Transcrevendo o baixo:12|Transcrevendo a guitarra:4|Transcrevendo metais e cordas:35|Transcrevendo a bateria:2|Detectando acordes, tom e BPM:25|Montando o arquivo .lkey:4",
    "@etapa 1", "@etapa 2", "@pct 64", "separando os instrumentos (Demucs)..."].forEach((m) => progress.feed(m));
   (progress as unknown as { start: number }).start -= 180_000; // pretend 3 min have passed
 }

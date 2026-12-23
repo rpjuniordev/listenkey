@@ -13,6 +13,10 @@ Transforma um arquivo de áudio/vídeo ou um link (YouTube, Instagram, etc.) em:
 2. **Separação (opcional, `--separate`, para músicas com banda)**: Demucs `htdemucs_6s` separa piano, baixo, guitarra, voz, bateria e outros. O piano roll usa o piano; os acordes usam tudo menos bateria e voz; o baixo ajuda a nomear inversões.
 3. **Notas por instrumento**: piano e baixo com Transkun; guitarra com Basic Pitch (ONNX);
    bateria com detector próprio (bumbo, caixa, chimbal, prato) sobre a faixa de bateria separada.
+   Metais e cordas não têm faixa separada no Demucs: o YourMT3+ (`multi.py`) ouve a música inteira
+   duas vezes e escreve as notas já com o instrumento; um separador só de cordas de arco
+   (`roformer.py`) confirma as cordas em até 12 trechos de 8 s; as cordas não confirmadas que
+   soam no meio dos metais passam para os metais (`sections.py`).
 4. **Acordes**: lv-chordia (vocabulário grande, inclui tétrades) + **correção pelas notas**
    (`listenkey_engine/chords.py`): mantém a fundamental do modelo de áudio e decide
    sétimas, sextas, meio-diminuto e inversões (ex. C6 vs Am7) olhando as notas sustentadas e o baixo.

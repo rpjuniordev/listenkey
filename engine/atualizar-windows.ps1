@@ -30,7 +30,7 @@ foreach ($f in "requirements.txt", "install-windows.ps1", "atualizar-windows.ps1
 Write-Host "== 2/3 Bibliotecas" -ForegroundColor Cyan
 if ((Get-Content "$Destino\requirements.txt" -Raw) -ne $reqAntes) {
     Push-Location $Destino
-    & $py -m pip install -r requirements.txt
+    & $py -m pip install --no-deps --only-binary :all: -r requirements.txt
     Pop-Location
 } else { Write-Host "nenhuma mudança, nada para baixar" }
 

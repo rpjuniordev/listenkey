@@ -24,10 +24,13 @@ Transforma um arquivo de áudio/vídeo ou um link (YouTube, Instagram, etc.) em:
 sudo pacman -S ffmpeg python
 cd engine
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements-linux.txt   # PyTorch só para processador, sem os GB de CUDA
-# o Basic Pitch fixa versões antigas do numpy; instale sem dependências:
-pip install --no-deps basic-pitch
+# lista completa, com versões testadas; o PyTorch é só para processador, sem os GB de CUDA
+pip install --no-deps --only-binary :all: -r requirements-linux.txt
 ```
+
+Para trocar versões, edite `requirements.in` e rode `./atualizar-versoes.sh`, que gera o
+`requirements.txt` só com pacotes prontos para Windows (nada é compilado no PC do usuário).
+O workflow **Testar motor** instala tudo do zero no Windows e no Linux e faz uma análise.
 
 ## Uso
 

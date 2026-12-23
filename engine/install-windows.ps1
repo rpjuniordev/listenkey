@@ -28,8 +28,7 @@ $py = Join-Path $PSScriptRoot ".venv\Scripts\python.exe"
 & $py -m pip install --upgrade pip
 
 Write-Host "== 3/4 Bibliotecas (baixa uns 2-3 GB, demora um pouco)" -ForegroundColor Cyan
-& $py -m pip install -r requirements.txt
-& $py -m pip install --no-deps basic-pitch
+& $py -m pip install --no-deps --only-binary :all: -r requirements.txt
 
 Write-Host "== 4/4 Verificando" -ForegroundColor Cyan
 & $py -c "import transkun, lv_chordia, demucs, basic_pitch, yt_dlp; print('motor OK')"

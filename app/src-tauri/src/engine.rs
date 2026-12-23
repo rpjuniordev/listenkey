@@ -79,6 +79,16 @@ impl Bundled {
     fn marker(&self) -> PathBuf {
         self.venv.join("listenkey-setup.txt")
     }
+    /// Windows: the virtualenv remembers the folder of the app's Python. When the app is
+    /// reinstalled in another folder, point it to the new one, keeping the libraries.
+    fn relocate_venv(&self) -> Result<(), String> {
+        let cfg = self.venv.join("pyvenv.cfg");
+        let Ok(text) = std::fs::read_to_string(&cfg) else { return Ok(()) };
+        match relocated_cfg(&text, &self.base_python) {
+            Some(new) => std::fs::write(&cfg, new).map_err(|e| e.to_string()),
+            None => Ok(()),
+        }
+    }
     /// Linux: unpack Python and ffmpeg (into a temporary name first, so a half-done
     /// extraction is never taken for a good one).
     fn unpack_base(&self) -> Result<(), String> {
@@ -107,13 +117,31 @@ impl Bundled {
         if cfg!(target_os = "linux") {
             h.update(std::fs::read(self.engine_dir.join(REQUIREMENTS)).unwrap_or_default());
         }
-        h.update(b"basic-pitch --no-deps; prefetch v1");
+        h.update(b"--no-deps; prefetch v1");
         hex::encode(&h.finalize()[..12])
     }
     fn ready(&self) -> bool {
         self.python().exists()
             && std::fs::read_to_string(self.marker()).map(|m| m.trim() == self.wanted()).unwrap_or(false)
     }
+}
+
+/// New contents for a pyvenv.cfg whose Python is gone; None when it is still there.
+fn relocated_cfg(text: &str, python: &Path) -> Option<String> {
+    let value = |key: &str| {
+        text.lines().filter_map(|l| l.split_once('=')).find(|(k, _)| k.trim() == key).map(|(_, v)| v.trim())
+    };
+    if Path::new(value("home")?).join(python.file_name()?).exists() {
+        return None;
+    }
+    // drop the "\\?\" prefix Tauri may put on Windows paths
+    let clean = |p: &Path| p.to_string_lossy().trim_start_matches(r"\\?\").to_string();
+    let lines = text.lines().map(|l| match l.split_once('=').map(|(k, _)| k.trim()) {
+        Some("home") => format!("home = {}\n", clean(python.parent().unwrap_or(python))),
+        Some("executable") => format!("executable = {}\n", clean(python)),
+        _ => format!("{l}\n"),
+    });
+    Some(lines.collect())
 }
 
 #[derive(Serialize)]
@@ -143,6 +171,7 @@ fn resolve(app: &AppHandle, cfg: &EngineConfig) -> Result<Resolved, String> {
     if !b.ready() {
         return Err("MOTOR_NAO_PREPARADO".into());
     }
+    b.relocate_venv()?;
     Ok(Resolved { python: b.python(), engine_dir: b.engine_dir.clone(), path_prefix: Some(b.ffmpeg_dir.clone()) })
 }
 
@@ -217,7 +246,10 @@ fn run_program(
                 match reader.read_until(b'\n', &mut buf) {
                     Ok(0) | Err(_) => break,
                     Ok(_) => {
-                        let text = String::from_utf8_lossy(&buf).to_string();
+                        // drop the line ending first: on Windows it is "\r\n", and that '\r' must
+                        // not count as a redraw (the line would never reach the log)
+                        let text = String::from_utf8_lossy(&buf);
+                        let text = text.trim_end_matches(['\r', '\n']);
                         let parts: Vec<&str> = text.split('\r').collect();
                         let last = parts.len() - 1;
                         for (i, p) in parts.iter().enumerate() {
@@ -361,6 +393,7 @@ pub fn setup(app: &AppHandle) -> Result<(), String> {
 
     emit("@etapa 1");
     b.unpack_base()?;
+    b.relocate_venv()?;
     if !b.python().exists() {
         let venv = b.venv.to_string_lossy().into_owned();
         run_program(app, &b.base_python, &["-m".into(), "venv".into(), "--clear".into(), venv], &b.engine_dir, None, &log, true, &mut |_| {})?;
@@ -369,18 +402,23 @@ pub fn setup(app: &AppHandle) -> Result<(), String> {
     run_program(app, &py, &s(&["-m", "pip", "install", "--upgrade", "pip"]), &b.engine_dir, None, &log, true, &mut |_| {})?;
 
     emit("@etapa 2");
-    // pip shows no total, so the bar follows the packages seen (about 90 in all)
+    // pip shows no total, so the bar follows the packages seen (one per line of the list)
+    let total = std::fs::read_to_string(b.engine_dir.join("requirements.txt"))
+        .map(|t| t.lines().filter(|l| !l.is_empty() && !l.starts_with('#')).count() as u32)
+        .unwrap_or(100)
+        .max(1);
     let mut seen = 0u32;
     let mut count = |line: &str| {
         if line.starts_with("Collecting ") || line.starts_with("Requirement already satisfied") {
             seen += 1;
-            let _ = app.emit("engine-progress", format!("@pct {}", (seen * 100 / 95).min(97)));
+            let _ = app.emit("engine-progress", format!("@pct {}", (seen * 100 / total).min(97)));
         }
     };
-    run_program(app, &py, &s(&["-m", "pip", "install", "--progress-bar", "off", "--timeout", "120", "--retries", "10", "-r", REQUIREMENTS]),
+    // --no-deps: the list is complete and leaves out what the engine does not use.
+    // --only-binary: never compile on the user's PC, which usually has no C compiler.
+    run_program(app, &py, &s(&["-m", "pip", "install", "--progress-bar", "off", "--timeout", "120", "--retries", "10",
+                               "--no-deps", "--only-binary", ":all:", "-r", REQUIREMENTS]),
                 &b.engine_dir, None, &log, true, &mut count)?;
-    run_program(app, &py, &s(&["-m", "pip", "install", "--progress-bar", "off", "--no-deps", "basic-pitch"]),
-                &b.engine_dir, None, &log, true, &mut |_| {})?;
 
     emit("@etapa 3");
     run_program(app, &py, &s(&["-m", "listenkey_engine.prefetch"]), &b.engine_dir,
@@ -388,4 +426,21 @@ pub fn setup(app: &AppHandle) -> Result<(), String> {
     std::fs::write(b.marker(), b.wanted()).map_err(|e| e.to_string())?;
     emit("@fim");
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn venv_follows_the_app_to_a_new_folder() {
+        let dir = std::env::temp_dir().join("listenkey teste ção");
+        std::fs::create_dir_all(&dir).unwrap();
+        let python = dir.join("python.exe");
+        std::fs::write(&python, "").unwrap();
+        let old = "home = /pasta/antiga\nversion = 3.12.1\nexecutable = /pasta/antiga/python.exe\n";
+        let new = relocated_cfg(old, &python).unwrap();
+        assert_eq!(new, format!("home = {}\nversion = 3.12.1\nexecutable = {}\n", dir.display(), python.display()));
+        assert_eq!(relocated_cfg(&new, &python), None);
+    }
 }

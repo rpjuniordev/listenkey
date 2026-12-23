@@ -1,5 +1,12 @@
 # Novidades
 
+## 1.1.1
+
+- **Correção:** a preparação do motor falhava no Windows em computadores sem compilador C ("failed-wheel-build-for-install")
+- As bibliotecas do motor agora têm versões fixas e testadas, e nada precisa ser compilado no computador
+- Reinstalar o app em outra pasta não quebra mais o motor já preparado
+- O arquivo `instalacao.log` agora registra a instalação completa no Windows
+
 ## 1.1.0 (21/12/2026)
 
 - **Linux:** pacote para BigLinux, Manjaro e Arch, com o motor de análise embutido, atalho no menu e ícone dos arquivos `.lkey`

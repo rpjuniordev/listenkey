@@ -1,0 +1,72 @@
+name: Testar motor
+
+# Installs the engine from scratch, the way the app does on the first run, and analyses a
+# short synthetic band on Windows and Linux. Weekly too: a package may vanish from PyPI.
+on:
+  pull_request:
+    paths: ["engine/**", "app/src-tauri/src/engine.rs", ".github/workflows/testar-motor.yml"]
+  workflow_dispatch:
+  schedule:
+    - cron: "0 9 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  motor:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, lista: requirements.txt }
+          - { os: ubuntu-24.04, lista: requirements-linux.txt }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: engine
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: ffmpeg
+        run: if [ "$RUNNER_OS" = Windows ]; then choco install -y --no-progress ffmpeg; else sudo apt-get update && sudo apt-get install -y ffmpeg; fi
+      # same command as setup() in app/src-tauri/src/engine.rs
+      - name: Instalar as bibliotecas
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --progress-bar off --no-deps --only-binary :all: -r ${{ matrix.lista }}
+      - name: Baixar os modelos
+        run: python -m listenkey_engine.prefetch
+      - name: Gerar um áudio de teste
+        run: |
+          python - <<'PY'
+          import numpy as np, soundfile as sf
+          sr, t = 44100, np.arange(44100 * 2) / 44100
+          def nota(p, forca):
+              f = 440 * 2 ** ((p - 69) / 12)
+              return sum(np.sin(2 * np.pi * f * h * t) / h ** 1.5 for h in range(1, 7)) * np.exp(-1.5 * t) * forca
+          acordes = [(36, 60, 64, 67), (33, 57, 60, 64), (29, 57, 60, 65), (31, 59, 62, 67)]
+          y = np.concatenate([sum(nota(p, 0.12) for p in a) for a in acordes * 2])
+          sf.write("teste.wav", np.stack([y, y], 1), sr)
+          PY
+      - name: Analisar (piano solo e banda) e empacotar
+        run: |
+          python -m listenkey_engine.analyze teste.wav saida-solo --solo piano
+          python -m listenkey_engine.analyze teste.wav saida-banda --separate
+          python -m listenkey_engine.lkey pack saida-solo solo.lkey --title Teste
+          python -m listenkey_engine.lkey pack saida-banda banda.lkey --title Teste
+      - name: Conferir notas e acordes
+        run: |
+          python - <<'PY'
+          import json
+          d = json.load(open("saida-solo/analysis.json", encoding="utf-8"))
+          notas = d.get("notes") or d["tracks"]["piano"]["notes"]
+          alturas = {n["pitch"] for n in notas}
+          print(len(notas), "notas:", sorted(alturas), "| acordes:", d["chords"][:4])
+          assert {60, 64, 67} <= alturas and d["chords"]
+          PY

@@ -1,0 +1,7 @@
+# Dependencies that Transkun and Basic Pitch declare but the engine does not need.
+# ncls and sox are only used to train Transkun, and ncls has no ready-made Windows package
+# (pip would need a C compiler on the user's PC). Basic Pitch runs on onnxruntime.
+ncls; python_version < "3"
+sox; python_version < "3"
+tensorflow; python_version < "3"
+resampy==0.4.3

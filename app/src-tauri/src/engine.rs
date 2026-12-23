@@ -134,7 +134,7 @@ fn relocated_cfg(text: &str, python: &Path) -> Option<String> {
     if Path::new(value("home")?).join(python.file_name()?).exists() {
         return None;
     }
-    // Python does not accept the "\\\\?\\" form of Windows paths here
+    // drop the "\\?\" prefix Tauri may put on Windows paths
     let clean = |p: &Path| p.to_string_lossy().trim_start_matches(r"\\?\").to_string();
     let lines = text.lines().map(|l| match l.split_once('=').map(|(k, _)| k.trim()) {
         Some("home") => format!("home = {}\n", clean(python.parent().unwrap_or(python))),

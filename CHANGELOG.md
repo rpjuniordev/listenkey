@@ -1,5 +1,12 @@
 # Novidades
 
+## 1.2.0
+
+- **Metais e cordas refeitos:** o motor agora usa um modelo que reconhece o instrumento de cada nota (YourMT3+) e um separador só de cordas de arco para confirmar as cordas. Acerta bem mais notas e deixa de inventar cordas onde só há metais
+- Análise só de metais ou só de cordas também usa o modelo novo
+- Essa etapa ficou mais demorada, porque prioriza a precisão
+- Na primeira análise depois de atualizar, o motor baixa os modelos novos (cerca de 500 MB)
+
 ## 1.1.1
 
 - **Correção:** a preparação do motor falhava no Windows em computadores sem compilador C ("failed-wheel-build-for-install")

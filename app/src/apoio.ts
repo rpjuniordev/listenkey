@@ -5,7 +5,7 @@ import { inTauri } from "./lkey";
 
 export const APOIO = {
   app: "Listenkey",
-  versao: "1.1.1",
+  versao: "1.2.0",
   ano: "2026",
   repo: "github.com/rpjuniordev/listenkey",
   // license paragraph shown in "Sobre" (GPL-3.0 assumed until the license is chosen)

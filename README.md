@@ -56,8 +56,8 @@ Atalhos: **Espaço** toca/pausa, **← →** volta/avança 5 s, **Home** volta a
 ## Como funciona
 
 O motor (Python) usa: **Demucs** (separação em 6 faixas), **Transkun** (piano e baixo),
-**Basic Pitch** (guitarra, metais e cordas), um detector próprio de bateria, **lv-chordia** +
-correção pelas notas (acordes), um classificador **AST** (metais × cordas), **librosa** (BPM),
+**Basic Pitch** (guitarra), **YourMT3+** (metais e cordas), um separador de cordas de arco
+(**BS-RoFormer**), um detector próprio de bateria, **lv-chordia** + correção pelas notas (acordes), **librosa** (BPM),
 **yt-dlp** (links) e **ffmpeg**. O app é feito com **Tauri 2** (Rust + TypeScript).
 Detalhes em [`engine/README.md`](engine/README.md) e [`app/README.md`](app/README.md).
 

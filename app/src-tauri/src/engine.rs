@@ -107,7 +107,7 @@ impl Bundled {
         if cfg!(target_os = "linux") {
             h.update(std::fs::read(self.engine_dir.join(REQUIREMENTS)).unwrap_or_default());
         }
-        h.update(b"basic-pitch --no-deps; prefetch v1");
+        h.update(b"--no-deps; prefetch v1");
         hex::encode(&h.finalize()[..12])
     }
     fn ready(&self) -> bool {
@@ -217,7 +217,10 @@ fn run_program(
                 match reader.read_until(b'\n', &mut buf) {
                     Ok(0) | Err(_) => break,
                     Ok(_) => {
-                        let text = String::from_utf8_lossy(&buf).to_string();
+                        // drop the line ending first: on Windows it is "\r\n", and that '\r' must
+                        // not count as a redraw (the line would never reach the log)
+                        let text = String::from_utf8_lossy(&buf);
+                        let text = text.trim_end_matches(['\r', '\n']);
                         let parts: Vec<&str> = text.split('\r').collect();
                         let last = parts.len() - 1;
                         for (i, p) in parts.iter().enumerate() {
@@ -369,18 +372,23 @@ pub fn setup(app: &AppHandle) -> Result<(), String> {
     run_program(app, &py, &s(&["-m", "pip", "install", "--upgrade", "pip"]), &b.engine_dir, None, &log, true, &mut |_| {})?;
 
     emit("@etapa 2");
-    // pip shows no total, so the bar follows the packages seen (about 90 in all)
+    // pip shows no total, so the bar follows the packages seen (one per line of the list)
+    let total = std::fs::read_to_string(b.engine_dir.join("requirements.txt"))
+        .map(|t| t.lines().filter(|l| !l.is_empty() && !l.starts_with('#')).count() as u32)
+        .unwrap_or(100)
+        .max(1);
     let mut seen = 0u32;
     let mut count = |line: &str| {
         if line.starts_with("Collecting ") || line.starts_with("Requirement already satisfied") {
             seen += 1;
-            let _ = app.emit("engine-progress", format!("@pct {}", (seen * 100 / 95).min(97)));
+            let _ = app.emit("engine-progress", format!("@pct {}", (seen * 100 / total).min(97)));
         }
     };
-    run_program(app, &py, &s(&["-m", "pip", "install", "--progress-bar", "off", "--timeout", "120", "--retries", "10", "-r", REQUIREMENTS]),
+    // --no-deps: the list is complete and leaves out what the engine does not use.
+    // --only-binary: never compile on the user's PC, which usually has no C compiler.
+    run_program(app, &py, &s(&["-m", "pip", "install", "--progress-bar", "off", "--timeout", "120", "--retries", "10",
+                               "--no-deps", "--only-binary", ":all:", "-r", REQUIREMENTS]),
                 &b.engine_dir, None, &log, true, &mut count)?;
-    run_program(app, &py, &s(&["-m", "pip", "install", "--progress-bar", "off", "--no-deps", "basic-pitch"]),
-                &b.engine_dir, None, &log, true, &mut |_| {})?;
 
     emit("@etapa 3");
     run_program(app, &py, &s(&["-m", "listenkey_engine.prefetch"]), &b.engine_dir,

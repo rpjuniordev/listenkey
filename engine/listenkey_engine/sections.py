@@ -97,8 +97,23 @@ def give_to_horns(rejected: list[dict], horns: list[dict]) -> list[dict]:
     return sorted(horns + extra, key=lambda n: (n["start"], n["pitch"]))
 
 
-def add_velocity(notes: list[dict], energy) -> list[dict]:
-    """The model gives no dynamics: use each note's level, compared with the others."""
+def _no_overlap(notes: list[dict]) -> list[dict]:
+    """A note ends when the same key is played again (the two readings can disagree)."""
+    last = {}
+    out = []
+    for n in sorted(notes, key=lambda n: (n["start"], n["pitch"])):
+        n = dict(n)
+        before = last.get(n["pitch"])
+        if before and before["end"] > n["start"]:
+            before["end"] = n["start"]
+        last[n["pitch"]] = n
+        out.append(n)
+    return [n for n in out if n["end"] - n["start"] >= 0.02]
+
+
+def finish(notes: list[dict], energy) -> list[dict]:
+    """Final notes. The model gives no dynamics: use each note's level, compared with the others."""
+    notes = _no_overlap(notes)
     levels = np.array([_level(energy, n) for n in notes])
     if not len(levels):
         return []
@@ -122,11 +137,11 @@ def brass_and_strings(wav, progress=None) -> dict[str, list[dict]]:
         strings = [n for n, v in zip(strings, ok) if v]
         horns = give_to_horns(rejected, horns)
     energy = _energy(librosa.load(str(wav), sr=SR, mono=True)[0])
-    return {"metais": add_velocity(horns, energy), "cordas": add_velocity(strings, energy)}
+    return {"metais": finish(horns, energy), "cordas": finish(strings, energy)}
 
 
 def solo_section(wav, progress=None) -> list[dict]:
     """Every pitched note of a recording that has only brass or only strings."""
     from .multi import transcribe_multi
     notes = transcribe_multi(wav, label=lambda program: 0, progress=progress)
-    return add_velocity(notes, _energy(librosa.load(str(wav), sr=SR, mono=True)[0]))
+    return finish(notes, _energy(librosa.load(str(wav), sr=SR, mono=True)[0]))
